@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Controls;
 using System.Collections.Generic;
 using System.Linq;
+using System.Collections.Specialized;
 
 namespace MarketCountdownApp
 {
@@ -63,6 +64,9 @@ namespace MarketCountdownApp
             {
                 ApplyLaptopMode();
             }
+
+            // Hook up events to scroll to today whenever the window loads or events change
+            this.Loaded += (s, e) => ScrollToToday();
         }
 
         private void OpenSettings_Click(object sender, MouseButtonEventArgs e)
@@ -221,6 +225,30 @@ namespace MarketCountdownApp
                 EventsListView.ScrollIntoView(nextItem);
         }
 
+        private void ScrollToToday()
+        {
+            // Automatically scroll the news list to today's day of week group
+            try
+            {
+                var view = CollectionViewSource.GetDefaultView(EventsListView.ItemsSource) as CollectionView;
+                if (view?.Groups == null) return;
+
+                // find the "today" group
+                string todayName = DateTime.Now.DayOfWeek.ToString();
+                var todayGroup = view.Groups
+                                      .OfType<CollectionViewGroup>()
+                                      .FirstOrDefault(g => g.Name.ToString() == todayName);
+                if (todayGroup == null || todayGroup.Items.Count == 0) return;
+
+                // scroll to the first item in today's group
+                EventsListView.ScrollIntoView(todayGroup.Items[0]);
+            }
+            catch
+            {
+                // silently ignore errors (view may not be ready yet)
+            }
+        }
+
 
         private void ApplyFilter()
         {
@@ -255,6 +283,7 @@ namespace MarketCountdownApp
                     return false;
                 };
                 view.Refresh();
+                ScrollToToday();
             }
         }
 
